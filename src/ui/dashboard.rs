@@ -76,7 +76,10 @@ impl DashboardState {
     /// Reset for a new session and return its generation number.
     pub fn begin_session(&mut self) -> u64 {
         let generation = self.generation + 1;
-        *self = Self { generation, ..Self::default() };
+        *self = Self {
+            generation,
+            ..Self::default()
+        };
         self.connected_at = Some(Instant::now());
         generation
     }
@@ -84,9 +87,13 @@ impl DashboardState {
     /// Clear everything; late updates from old tasks are ignored.
     pub fn end_session(&mut self) {
         let generation = self.generation + 1;
-        *self = Self { generation, ..Self::default() };
+        *self = Self {
+            generation,
+            ..Self::default()
+        };
     }
 
+    #[allow(dead_code)]
     pub fn generation(&self) -> u64 {
         self.generation
     }
@@ -148,7 +155,12 @@ pub fn format_bytes(bytes: u64) -> String {
 /// `3725 s` → `"01:02:05"`.
 pub fn format_uptime(d: Duration) -> String {
     let secs = d.as_secs();
-    format!("{:02}:{:02}:{:02}", secs / 3600, (secs / 60) % 60, secs % 60)
+    format!(
+        "{:02}:{:02}:{:02}",
+        secs / 3600,
+        (secs / 60) % 60,
+        secs % 60
+    )
 }
 
 // ── Monitor ───────────────────────────────────────────────────────────────────
@@ -185,7 +197,12 @@ impl Monitor {
         generation: u64,
         tx: mpsc::UnboundedSender<DashUpdate>,
     ) -> Self {
-        let mut monitor = Self { targets, generation, tx, tasks: Vec::new() };
+        let mut monitor = Self {
+            targets,
+            generation,
+            tx,
+            tasks: Vec::new(),
+        };
         monitor.tasks.push(spawn_traffic(
             monitor.targets.api.clone(),
             generation,
@@ -210,8 +227,14 @@ impl Monitor {
         self.tasks.push(tokio::spawn(async move {
             // Give sing-box a moment to bind its inbounds after start.
             wait_for_api(&api).await;
-            let latency = api.delay(clash::PROXY_TAG).await.map_err(|e| format!("{e:#}"));
-            let _ = tx.send(DashUpdate { generation, kind: DashUpdateKind::Latency(latency) });
+            let latency = api
+                .delay(clash::PROXY_TAG)
+                .await
+                .map_err(|e| format!("{e:#}"));
+            let _ = tx.send(DashUpdate {
+                generation,
+                kind: DashUpdateKind::Latency(latency),
+            });
         }));
 
         let api = self.targets.api.clone();
@@ -224,7 +247,10 @@ impl Monitor {
                 }
                 None => Err("no local HTTP inbound in config".to_string()),
             };
-            let _ = tx.send(DashUpdate { generation, kind: DashUpdateKind::ExitIp(res) });
+            let _ = tx.send(DashUpdate {
+                generation,
+                kind: DashUpdateKind::ExitIp(res),
+            });
         }));
     }
 }
@@ -259,7 +285,10 @@ fn spawn_traffic(
             let stream = tokio::spawn(async move { api_clone.stream_traffic(sample_tx).await });
             while let Some(sample) = sample_rx.recv().await {
                 if tx
-                    .send(DashUpdate { generation, kind: DashUpdateKind::Traffic(sample) })
+                    .send(DashUpdate {
+                        generation,
+                        kind: DashUpdateKind::Traffic(sample),
+                    })
                     .is_err()
                 {
                     stream.abort();
@@ -289,8 +318,10 @@ fn spawn_connections(
             ticker.tick().await;
             match api.connections().await {
                 Ok(summary) => {
-                    let update =
-                        DashUpdate { generation, kind: DashUpdateKind::Connections(summary) };
+                    let update = DashUpdate {
+                        generation,
+                        kind: DashUpdateKind::Connections(summary),
+                    };
                     if tx.send(update).is_err() {
                         return;
                     }
@@ -326,7 +357,10 @@ mod tests {
         assert_eq!(d.latency_ms, Probe::Idle);
 
         d.end_session();
-        d.apply(DashUpdate { generation, kind: DashUpdateKind::Latency(Ok(10)) });
+        d.apply(DashUpdate {
+            generation,
+            kind: DashUpdateKind::Latency(Ok(10)),
+        });
         assert_eq!(d.latency_ms, Probe::Idle);
         assert!(d.up_history.is_empty());
     }

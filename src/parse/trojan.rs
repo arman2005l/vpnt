@@ -34,7 +34,10 @@ pub fn parse(raw: &str) -> Result<(String, Value)> {
 
     let security = params.get("security").map(|s| s.as_str()).unwrap_or("tls");
     let net = params.get("type").map(|s| s.as_str()).unwrap_or("tcp");
-    let sni = params.get("sni").cloned().unwrap_or_else(|| server.to_string());
+    let sni = params
+        .get("sni")
+        .cloned()
+        .unwrap_or_else(|| server.to_string());
     let fp = params.get("fp").cloned().unwrap_or_default();
     let pb = params.get("pbk").cloned().unwrap_or_default();
     let sid = params.get("sid").cloned().unwrap_or_default();
@@ -84,7 +87,8 @@ mod tests {
 
     #[test]
     fn test_trojan_tcp_tls() {
-        let link = "trojan://s3cr3t@example.com:443?security=tls&sni=example.com&fp=chrome#my-trojan";
+        let link =
+            "trojan://s3cr3t@example.com:443?security=tls&sni=example.com&fp=chrome#my-trojan";
         let (name, ob) = parse(link).unwrap();
         assert_eq!(name, "my-trojan");
         assert_eq!(ob["type"], "trojan");
@@ -98,7 +102,8 @@ mod tests {
 
     #[test]
     fn test_trojan_ws() {
-        let link = "trojan://pass@host.com:8443?type=ws&path=%2Fpath&host=host.com&sni=host.com#ws-trojan";
+        let link =
+            "trojan://pass@host.com:8443?type=ws&path=%2Fpath&host=host.com&sni=host.com#ws-trojan";
         let (name, ob) = parse(link).unwrap();
         assert_eq!(name, "ws-trojan");
         assert_eq!(ob["transport"]["type"], "ws");

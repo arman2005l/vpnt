@@ -38,7 +38,7 @@ pub fn parse(raw: &str) -> Result<(String, Value)> {
     let net = params.get("type").map(|s| s.as_str()).unwrap_or("tcp");
     let sni = params.get("sni").cloned().unwrap_or_default();
     let fp = params.get("fp").cloned().unwrap_or_default();
-    let pb = params.get("pbk").cloned().unwrap_or_default();  // reality public key
+    let pb = params.get("pbk").cloned().unwrap_or_default(); // reality public key
     let sid = params.get("sid").cloned().unwrap_or_default(); // reality short ID
     let path = params.get("path").cloned().unwrap_or_default();
     let host = params.get("host").cloned().unwrap_or_default();

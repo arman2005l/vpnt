@@ -12,7 +12,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{bail, Context, Result};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
@@ -99,15 +99,15 @@ pub struct Supervisor {
 }
 
 struct Inner {
-    bin:         PathBuf,
+    bin: PathBuf,
     config_path: PathBuf,
-    child:       Option<Child>,
-    status:      Status,
+    child: Option<Child>,
+    status: Status,
     /// Stderr reader of the current child; awaited after exit so the final
     /// lines (usually the FATAL one) are in the ring before we report.
-    reader:      Option<tokio::task::JoinHandle<()>>,
+    reader: Option<tokio::task::JoinHandle<()>>,
     /// Ring index (absolute) of the first line produced by the current child.
-    run_start:   u64,
+    run_start: u64,
 }
 
 // ── Supervisor impl ───────────────────────────────────────────────────────────
@@ -235,7 +235,7 @@ impl Supervisor {
                 g.status = Status::Failed(msg);
                 false
             }
-            Ok(None) => true,  // still running
+            Ok(None) => true, // still running
             Err(e) => {
                 error!("waitpid error: {e}");
                 g.status = Status::Failed(e.to_string());
@@ -251,7 +251,10 @@ impl Supervisor {
         let skip = usize::try_from(since.saturating_sub(snap.first_index)).unwrap_or(usize::MAX);
         let lines: Vec<&String> = snap.lines.iter().skip(skip).collect();
         let pick = |level: &str| {
-            lines.iter().rev().find_map(|l| strip_level_prefix(l, level))
+            lines
+                .iter()
+                .rev()
+                .find_map(|l| strip_level_prefix(l, level))
         };
         pick("FATAL").or_else(|| pick("ERROR"))
     }
@@ -278,7 +281,11 @@ fn strip_level_prefix(line: &str, level: &str) -> Option<String> {
 
 /// Pick the most useful line of `sing-box check` output.
 fn check_error_message(output: &str) -> String {
-    let lines: Vec<&str> = output.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let lines: Vec<&str> = output
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
     let line = lines
         .iter()
         .find(|l| l.starts_with("FATAL") || l.starts_with("ERROR"))
@@ -299,13 +306,12 @@ fn spawn_child(g: &mut Inner, log: &SharedLog) -> Result<()> {
         .arg("-c")
         .arg(&g.config_path)
         .stdin(Stdio::null())
-        .stdout(Stdio::null())   // sing-box writes logs itself
+        .stdout(Stdio::null()) // sing-box writes logs itself
         .stderr(Stdio::piped()); // we capture stderr for tracing
 
     // Ensure the child process group dies with us on Linux.
     #[cfg(target_os = "linux")]
     {
-        use std::os::unix::process::CommandExt;
         unsafe {
             cmd.pre_exec(|| {
                 // Create a new process group so we can kill the whole group.
@@ -352,7 +358,10 @@ fn log_end_index(log: &SharedLog) -> u64 {
 /// Best-effort graceful termination.
 async fn terminate_child(child: &mut Child) {
     // Ask nicely first; platforms without a graceful signal force-kill.
-    let asked = child.id().map(crate::platform::request_terminate).unwrap_or(false);
+    let asked = child
+        .id()
+        .map(crate::platform::request_terminate)
+        .unwrap_or(false);
     if !asked {
         let _ = child.kill().await;
         let _ = child.wait().await;
@@ -360,11 +369,7 @@ async fn terminate_child(child: &mut Child) {
     }
 
     // Wait up to 3 seconds, then force-kill.
-    let result = tokio::time::timeout(
-        Duration::from_secs(3),
-        child.wait(),
-    )
-    .await;
+    let result = tokio::time::timeout(Duration::from_secs(3), child.wait()).await;
 
     if result.is_err() {
         warn!("sing-box did not exit after SIGTERM; sending SIGKILL");
@@ -413,7 +418,10 @@ mod tests {
     #[tokio::test]
     async fn check_with_missing_binary_errors() {
         let sv = make_supervisor();
-        assert!(sv.check_config(Path::new("/nonexistent/config.json")).await.is_err());
+        assert!(sv
+            .check_config(Path::new("/nonexistent/config.json"))
+            .await
+            .is_err());
     }
 
     #[test]
@@ -437,7 +445,10 @@ mod tests {
 
     #[test]
     fn sanitize_strips_ansi() {
-        assert_eq!(sanitize_log_line("\u{1b}[36mINFO\u{1b}[0m a\tb"), "INFO a    b");
+        assert_eq!(
+            sanitize_log_line("\u{1b}[36mINFO\u{1b}[0m a\tb"),
+            "INFO a    b"
+        );
     }
 
     #[test]

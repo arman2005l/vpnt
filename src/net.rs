@@ -7,7 +7,7 @@
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{bail, Context, Result};
 use reqwest::Client;
 use tokio::net::TcpStream;
 use tracing::{debug, warn};
@@ -18,6 +18,7 @@ use tracing::{debug, warn};
 const FETCH_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Hard ceiling for a single TCP reachability probe.
+#[allow(dead_code)]
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 
 // ── Client construction ───────────────────────────────────────────────────────
@@ -86,8 +87,8 @@ pub fn decode_subscription_body(raw: &str) -> Vec<String> {
     let trimmed = raw.trim();
 
     // Try base64 (standard + URL-safe, padded or not, possibly line-wrapped).
-    use base64::Engine as _;
     use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD};
+    use base64::Engine as _;
     let compact: String = trimmed.chars().filter(|c| !c.is_whitespace()).collect();
     let unpadded = compact.trim_end_matches('=');
     let decoded_attempt = STANDARD
@@ -131,10 +132,11 @@ fn looks_like_uri_list(s: &str) -> bool {
 // ── TCP reachability probe ────────────────────────────────────────────────────
 
 /// Result of a single TCP probe.
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct ProbeResult {
-    pub addr:    SocketAddr,
-    pub rtt_ms:  u64,
+    pub addr: SocketAddr,
+    pub rtt_ms: u64,
     pub success: bool,
 }
 
@@ -142,6 +144,7 @@ pub struct ProbeResult {
 ///
 /// Returns `Ok(ProbeResult { success: false, … })` for timeouts; only hard
 /// I/O errors produce `Err`.
+#[allow(dead_code)]
 pub async fn tcp_probe(addr: SocketAddr) -> Result<ProbeResult> {
     let start = Instant::now();
 
@@ -153,20 +156,33 @@ pub async fn tcp_probe(addr: SocketAddr) -> Result<ProbeResult> {
         Ok(Ok(_stream)) => {
             // Connection established; stream drops immediately (we only need RTT).
             debug!("probe {addr} ok  {rtt_ms} ms");
-            Ok(ProbeResult { addr, rtt_ms, success: true })
+            Ok(ProbeResult {
+                addr,
+                rtt_ms,
+                success: true,
+            })
         }
         Ok(Err(e)) => {
             warn!("probe {addr} refused: {e}");
-            Ok(ProbeResult { addr, rtt_ms, success: false })
+            Ok(ProbeResult {
+                addr,
+                rtt_ms,
+                success: false,
+            })
         }
         Err(_timeout) => {
             warn!("probe {addr} timed out after {rtt_ms} ms");
-            Ok(ProbeResult { addr, rtt_ms, success: false })
+            Ok(ProbeResult {
+                addr,
+                rtt_ms,
+                success: false,
+            })
         }
     }
 }
 
 /// Convenience wrapper: resolve `host:port` and probe the first address.
+#[allow(dead_code)]
 pub async fn probe_host(host: &str, port: u16) -> Result<ProbeResult> {
     use tokio::net::lookup_host;
 
@@ -213,7 +229,11 @@ pub fn local_http_proxy_url(config: &serde_json::Value) -> Option<String> {
                 .and_then(|l| l.as_str())
                 .filter(|l| !l.is_empty() && *l != "0.0.0.0" && *l != "::")
                 .unwrap_or("127.0.0.1");
-            let host = if listen.contains(':') { format!("[{listen}]") } else { listen.to_string() };
+            let host = if listen.contains(':') {
+                format!("[{listen}]")
+            } else {
+                listen.to_string()
+            };
             return Some(format!("http://{host}:{port}"));
         }
     }
@@ -301,7 +321,11 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let results = ping_all(
-            vec![PingTarget { id: "a".into(), host: "127.0.0.1".into(), port }],
+            vec![PingTarget {
+                id: "a".into(),
+                host: "127.0.0.1".into(),
+                port,
+            }],
             PING_TIMEOUT,
         )
         .await;
@@ -315,7 +339,10 @@ mod tests {
             { "type": "http", "listen": "127.0.0.1", "listen_port": 1 },
             { "type": "mixed", "listen": "127.0.0.1", "listen_port": 2 }
         ]});
-        assert_eq!(local_http_proxy_url(&mixed).as_deref(), Some("http://127.0.0.1:2"));
+        assert_eq!(
+            local_http_proxy_url(&mixed).as_deref(),
+            Some("http://127.0.0.1:2")
+        );
         let none = serde_json::json!({ "inbounds": [{ "type": "tun" }] });
         assert_eq!(local_http_proxy_url(&none), None);
     }
@@ -325,7 +352,10 @@ mod tests {
         let body = "# comment\nhy2://pw@a.example:443#a\n\n  trojan://pw@b.example:443#b  \n";
         assert_eq!(
             decode_subscription_body(body),
-            vec!["hy2://pw@a.example:443#a".to_string(), "trojan://pw@b.example:443#b".to_string()]
+            vec![
+                "hy2://pw@a.example:443#a".to_string(),
+                "trojan://pw@b.example:443#b".to_string()
+            ]
         );
     }
 

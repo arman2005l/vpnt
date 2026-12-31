@@ -109,16 +109,21 @@ pub enum Tab {
 }
 
 impl Tab {
-    pub const ALL: &'static [Tab] =
-        &[Tab::Status, Tab::Proxies, Tab::Apps, Tab::Settings, Tab::Logs];
+    pub const ALL: &'static [Tab] = &[
+        Tab::Status,
+        Tab::Proxies,
+        Tab::Apps,
+        Tab::Settings,
+        Tab::Logs,
+    ];
 
     pub fn title(self) -> &'static str {
         match self {
-            Tab::Status   => "Dashboard",
-            Tab::Proxies  => "Configs",
-            Tab::Apps     => "Apps",
+            Tab::Status => "Dashboard",
+            Tab::Proxies => "Configs",
+            Tab::Apps => "Apps",
             Tab::Settings => "Settings",
-            Tab::Logs     => "Logs",
+            Tab::Logs => "Logs",
         }
     }
 
@@ -136,7 +141,6 @@ impl Tab {
 // ── AppState ──────────────────────────────────────────────────────────────────
 
 /// All runtime state the TUI needs.
-pub type App = AppState;
 pub struct AppState {
     // ── Supervision ───────────────────────────────────────────────────────
     pub supervisor: Supervisor,
@@ -261,15 +265,15 @@ impl AppState {
 
     pub async fn handle(&mut self, action: Action) {
         match action {
-            Action::Tick   => self.on_tick().await,
-            Action::Redraw => {}  // terminal.draw is unconditional
+            Action::Tick => self.on_tick().await,
+            Action::Redraw => {} // terminal.draw is unconditional
 
             Action::ToggleProxy => self.toggle_proxy().await,
-            Action::Restart     => self.restart_proxy().await,
+            Action::Restart => self.restart_proxy().await,
 
             Action::SelectNext => self.move_cursor(1),
             Action::SelectPrev => self.move_cursor(-1),
-            Action::Confirm    => self.confirm().await,
+            Action::Confirm => self.confirm().await,
 
             Action::NextTab => self.active_tab = self.active_tab.next(),
             Action::PrevTab => self.active_tab = self.active_tab.prev(),
@@ -387,7 +391,8 @@ impl AppState {
         }
         while let Ok(update) = self.dash_rx.try_recv() {
             if let DashUpdateKind::Connections(summary) = &update.kind {
-                let names: Vec<String> = summary.per_process.iter().map(|(n, _)| n.clone()).collect();
+                let names: Vec<String> =
+                    summary.per_process.iter().map(|(n, _)| n.clone()).collect();
                 self.note_seen_apps(&names);
             }
             self.dashboard.apply(update);
@@ -517,7 +522,11 @@ impl AppState {
             .store
             .proxies
             .iter()
-            .map(|p| net::PingTarget { id: p.id.clone(), host: p.address.clone(), port: p.port })
+            .map(|p| net::PingTarget {
+                id: p.id.clone(),
+                host: p.address.clone(),
+                port: p.port,
+            })
             .collect();
         if targets.is_empty() {
             self.set_notice("No configs to ping.");
@@ -544,7 +553,9 @@ impl AppState {
         self.set_notice("Fetching subscription…");
         let tx = self.import_tx.clone();
         tokio::spawn(async move {
-            let result = net::fetch_subscription(&url).await.map_err(|e| format!("{e:#}"));
+            let result = net::fetch_subscription(&url)
+                .await
+                .map_err(|e| format!("{e:#}"));
             let _ = tx.send(result);
         });
     }
@@ -624,7 +635,11 @@ impl AppState {
                 }
                 next += 1;
             }
-            let rows = self.log_lines.get(next).map(|l| self.log_rows(l)).unwrap_or(1);
+            let rows = self
+                .log_lines
+                .get(next)
+                .map(|l| self.log_rows(l))
+                .unwrap_or(1);
             budget = budget.saturating_sub(rows);
         }
         self.log_top = self.log_first_index + next as u64;
@@ -652,7 +667,7 @@ impl AppState {
     async fn toggle_proxy(&mut self) {
         match self.proc_status {
             Status::Running(_) => self.stop_proxy().await,
-            _                  => self.start_proxy().await,
+            _ => self.start_proxy().await,
         }
     }
 
@@ -753,7 +768,9 @@ impl AppState {
             return;
         }
         let len = self.store.proxies.len();
-        if len == 0 { return; }
+        if len == 0 {
+            return;
+        }
         let c = self.proxy_cursor as i32 + delta;
         self.proxy_cursor = c.rem_euclid(len as i32) as usize;
     }
@@ -806,7 +823,12 @@ impl AppState {
         if self.apps_cursor < n_rules {
             let rule = &mut self.rules.rules[self.apps_cursor];
             rule.action = rule.action.cycle();
-            let msg = format!("{} {} → {}", rule.kind.as_str(), rule.value, rule.action.as_str());
+            let msg = format!(
+                "{} {} → {}",
+                rule.kind.as_str(),
+                rule.value,
+                rule.action.as_str()
+            );
             self.rules_changed(msg).await;
         } else if let Some(app) = self.seen_apps.get(self.apps_cursor - n_rules).cloned() {
             if self.app_rule_action(&app).is_some() {
@@ -814,7 +836,12 @@ impl AppState {
                 return;
             }
             let action = self.rules.default_mode.new_rule_action();
-            self.add_rule(AppRule { kind: AppRuleKind::ProcessName, value: app, action }).await;
+            self.add_rule(AppRule {
+                kind: AppRuleKind::ProcessName,
+                value: app,
+                action,
+            })
+            .await;
         }
     }
 
@@ -831,11 +858,21 @@ impl AppState {
     }
 
     async fn add_rule(&mut self, rule: AppRule) {
-        if self.rules.rules.iter().any(|r| r.kind == rule.kind && r.value == rule.value) {
+        if self
+            .rules
+            .rules
+            .iter()
+            .any(|r| r.kind == rule.kind && r.value == rule.value)
+        {
             self.set_notice(format!("A rule for {} already exists.", rule.value));
             return;
         }
-        let msg = format!("Added {} {} → {}", rule.kind.as_str(), rule.value, rule.action.as_str());
+        let msg = format!(
+            "Added {} {} → {}",
+            rule.kind.as_str(),
+            rule.value,
+            rule.action.as_str()
+        );
         self.rules.rules.push(rule);
         self.apps_cursor = self.rules.rules.len() - 1;
         self.rules_changed(msg).await;
@@ -850,7 +887,8 @@ impl AppState {
         if self.apps_cursor > 0 && self.apps_cursor >= len {
             self.apps_cursor = len - 1;
         }
-        self.rules_changed(format!("Deleted rule {}", removed.value)).await;
+        self.rules_changed(format!("Deleted rule {}", removed.value))
+            .await;
     }
 
     async fn toggle_default_mode(&mut self) {
@@ -920,11 +958,12 @@ impl AppState {
     }
 
     /// Human-readable status string for the status bar.
+    #[allow(dead_code)]
     pub fn status_line(&self) -> String {
         match &self.proc_status {
-            Status::Stopped       => "Stopped".into(),
-            Status::Running(pid)  => format!("Running  (pid {pid})"),
-            Status::Failed(msg)   => format!("Failed: {msg}"),
+            Status::Stopped => "Stopped".into(),
+            Status::Running(pid) => format!("Running  (pid {pid})"),
+            Status::Failed(msg) => format!("Failed: {msg}"),
         }
     }
 }
@@ -990,6 +1029,49 @@ pub fn import_links(proxies: &mut Vec<ProxyConfig>, links: &[String]) -> (usize,
         }
     }
     (imported, skipped)
+}
+
+// ── draw ──────────────────────────────────────────────────────────────────────
+
+use anyhow::Result;
+use ratatui::Frame;
+
+/// Top-level draw function called every frame.
+pub fn draw(frame: &mut Frame, state: &AppState) -> Result<()> {
+    use crate::ui::widgets;
+    use ratatui::layout::{Constraint, Direction, Layout};
+
+    let area = frame.size();
+
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(3), // tab bar
+            Constraint::Min(0),    // body
+            Constraint::Length(1), // status bar
+        ])
+        .split(area);
+
+    // Tab bar
+    widgets::tab_bar(frame, chunks[0], state);
+
+    // Body
+    match state.active_tab {
+        Tab::Status => widgets::status_panel(frame, chunks[1], state),
+        Tab::Proxies => widgets::proxy_list(frame, chunks[1], state),
+        Tab::Apps => widgets::apps_panel(frame, chunks[1], state),
+        Tab::Settings => widgets::settings_panel(frame, chunks[1], state),
+        Tab::Logs => widgets::log_panel(frame, chunks[1], state),
+    }
+
+    // Status bar / help overlay
+    if state.show_help {
+        widgets::help_overlay(frame, area);
+    } else {
+        widgets::status_bar(frame, chunks[2], state);
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1065,7 +1147,10 @@ mod tests {
     }
 
     fn make_app(dir: &std::path::Path) -> AppState {
-        let sv = Supervisor::new(PathBuf::from("/nonexistent/sing-box"), dir.join("config.json"));
+        let sv = Supervisor::new(
+            PathBuf::from("/nonexistent/sing-box"),
+            dir.join("config.json"),
+        );
         let mut app = AppState::new(sv, dir.to_path_buf());
         app.active_tab = Tab::Apps;
         app
@@ -1101,7 +1186,10 @@ mod tests {
         app.note_seen_apps(&["firefox".into()]);
         app.handle(Action::SelectNext).await;
         app.handle(Action::Confirm).await;
-        assert_eq!(app.app_rule_action("firefox"), Some(config::RuleAction::Proxy));
+        assert_eq!(
+            app.app_rule_action("firefox"),
+            Some(config::RuleAction::Proxy)
+        );
 
         app.apps_cursor = 0;
         app.handle(Action::DeleteRule).await;
@@ -1109,47 +1197,4 @@ mod tests {
         assert_eq!(config::load_rules(dir.path()).unwrap().rules.len(), 1);
         assert_eq!(app.input_mode, InputMode::Normal);
     }
-}
-
-// ── draw ──────────────────────────────────────────────────────────────────────
-
-use ratatui::Frame;
-use anyhow::Result;
-
-/// Top-level draw function called every frame.
-pub fn draw(frame: &mut Frame, state: &AppState) -> Result<()> {
-    use ratatui::layout::{Constraint, Direction, Layout};
-    use crate::ui::widgets;
-
-    let area = frame.size();
-
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(3), // tab bar
-            Constraint::Min(0),    // body
-            Constraint::Length(1), // status bar
-        ])
-        .split(area);
-
-    // Tab bar
-    widgets::tab_bar(frame, chunks[0], state);
-
-    // Body
-    match state.active_tab {
-        Tab::Status   => widgets::status_panel(frame, chunks[1], state),
-        Tab::Proxies  => widgets::proxy_list(frame, chunks[1], state),
-        Tab::Apps     => widgets::apps_panel(frame, chunks[1], state),
-        Tab::Settings => widgets::settings_panel(frame, chunks[1], state),
-        Tab::Logs     => widgets::log_panel(frame, chunks[1], state),
-    }
-
-    // Status bar / help overlay
-    if state.show_help {
-        widgets::help_overlay(frame, area);
-    } else {
-        widgets::status_bar(frame, chunks[2], state);
-    }
-
-    Ok(())
 }

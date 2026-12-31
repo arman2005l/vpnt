@@ -9,8 +9,11 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use directories::ProjectDirs;
 
+#[allow(dead_code)]
 const QUALIFIER: &str = "";
+#[allow(dead_code)]
 const ORG: &str = "";
+#[allow(dead_code)]
 const APP: &str = "vpnt";
 
 // ── Data directory ────────────────────────────────────────────────────────────
@@ -23,21 +26,25 @@ const APP: &str = "vpnt";
 ///   3. `~/.local/share/vpnt`  (via `directories`)
 ///
 /// On Windows: `%APPDATA%\vpnt`
+#[allow(dead_code)]
 pub fn data_dir() -> Result<PathBuf> {
     let dir = resolve()?;
-    std::fs::create_dir_all(&dir)
-        .with_context(|| format!("create data dir: {}", dir.display()))?;
+    std::fs::create_dir_all(&dir).with_context(|| format!("create data dir: {}", dir.display()))?;
     Ok(dir)
 }
 
 #[cfg(target_os = "linux")]
+#[allow(dead_code)]
 fn resolve() -> Result<PathBuf> {
     // When invoked as `sudo vpnt`, write under the real user's home.
     if let Ok(sudo_user) = std::env::var("SUDO_USER") {
         if !sudo_user.is_empty() {
             // Honour $HOME override first (e.g. `sudo -H`), then /home/<user>.
             let candidates: &[PathBuf] = &[
-                std::env::var("HOME").ok().map(PathBuf::from).unwrap_or_default(),
+                std::env::var("HOME")
+                    .ok()
+                    .map(PathBuf::from)
+                    .unwrap_or_default(),
                 PathBuf::from("/home").join(&sudo_user),
             ];
             for base in candidates {
@@ -53,13 +60,14 @@ fn resolve() -> Result<PathBuf> {
 }
 
 #[cfg(not(target_os = "linux"))]
+#[allow(dead_code)]
 fn resolve() -> Result<PathBuf> {
     project_dirs().map(|d| d.data_dir().to_path_buf())
 }
 
+#[allow(dead_code)]
 fn project_dirs() -> Result<ProjectDirs> {
-    ProjectDirs::from(QUALIFIER, ORG, APP)
-        .context("cannot determine home directory")
+    ProjectDirs::from(QUALIFIER, ORG, APP).context("cannot determine home directory")
 }
 
 // ── sing-box binary ───────────────────────────────────────────────────────────
@@ -88,6 +96,7 @@ const SINGBOX_BIN: &str = "sing-box";
 /// (Windows stub — always false; TUN on Windows needs a separate elevation
 /// flow that is not implemented).
 #[cfg(not(windows))]
+#[allow(dead_code)]
 pub fn is_root() -> bool {
     effective_uid() == 0
 }
@@ -98,6 +107,7 @@ pub fn is_root() -> bool {
 }
 
 #[cfg(target_os = "linux")]
+#[allow(dead_code)]
 fn effective_uid() -> u32 {
     // Read euid from /proc/self/status — no libc dependency needed.
     std::fs::read_to_string("/proc/self/status")

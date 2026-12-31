@@ -39,7 +39,10 @@ pub fn parse(raw: &str) -> Result<(String, Value)> {
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| format!("hysteria2@{server}:{port}"));
     let sni = params.get("sni").cloned().unwrap_or_else(|| server.clone());
-    let insecure = matches!(params.get("insecure").map(|s| s.as_str()), Some("1" | "true"));
+    let insecure = matches!(
+        params.get("insecure").map(|s| s.as_str()),
+        Some("1" | "true")
+    );
 
     let mut tls = json!({ "enabled": true, "server_name": sni, "insecure": insecure });
     if let Some(alpn) = params.get("alpn").filter(|s| !s.is_empty()) {

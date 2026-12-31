@@ -37,6 +37,7 @@ struct VmessJson {
     net: String,
     /// Header type (obfs), usually "none" or "http"
     #[serde(default, rename = "type")]
+    #[allow(dead_code)]
     type_: String,
     /// Host header (ws) or service name (grpc)
     #[serde(default, rename = "host")]
@@ -65,11 +66,9 @@ pub fn parse(raw: &str) -> Result<(String, Value)> {
         .ok_or_else(|| anyhow::anyhow!("vmess: missing scheme"))?;
 
     // Some clients pad, some don't. Try standard first, then URL-safe.
-    let bytes = decode_b64(encoded)
-        .context("vmess: base64 decode failed")?;
+    let bytes = decode_b64(encoded).context("vmess: base64 decode failed")?;
 
-    let v: VmessJson = serde_json::from_slice(&bytes)
-        .context("vmess: JSON decode failed")?;
+    let v: VmessJson = serde_json::from_slice(&bytes).context("vmess: JSON decode failed")?;
 
     if v.add.is_empty() {
         bail!("vmess: missing server address");
@@ -78,8 +77,16 @@ pub fn parse(raw: &str) -> Result<(String, Value)> {
         bail!("vmess: missing UUID");
     }
 
-    let net = if v.net.is_empty() { "tcp" } else { v.net.as_str() };
-    let security = if v.tls.is_empty() { "none" } else { v.tls.as_str() };
+    let net = if v.net.is_empty() {
+        "tcp"
+    } else {
+        v.net.as_str()
+    };
+    let security = if v.tls.is_empty() {
+        "none"
+    } else {
+        v.tls.as_str()
+    };
 
     // For grpc the "host" field carries the service name in some clients.
     let service_name = if net == "grpc" { &v.host } else { "" };
@@ -125,17 +132,15 @@ pub fn parse(raw: &str) -> Result<(String, Value)> {
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 fn decode_b64(s: &str) -> Result<Vec<u8>> {
-    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     use base64::engine::general_purpose::STANDARD_NO_PAD;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
     // Try all four common variants in order.
     STANDARD
         .decode(s)
         .or_else(|_| STANDARD_NO_PAD.decode(s))
         .or_else(|_| URL_SAFE_NO_PAD.decode(s))
-        .or_else(|_| {
-            base64::engine::general_purpose::URL_SAFE.decode(s)
-        })
+        .or_else(|_| base64::engine::general_purpose::URL_SAFE.decode(s))
         .context("all base64 variants failed")
 }
 
@@ -178,12 +183,14 @@ mod tests {
 
     #[test]
     fn test_vmess_tcp_basic() {
-        let link = make_link(r#"{
+        let link = make_link(
+            r#"{
             "v":"2","ps":"my-vmess","add":"1.2.3.4","port":"443",
             "id":"abcd-1234","aid":"0","scy":"auto",
             "net":"tcp","type":"none","host":"","path":"",
             "tls":"tls","sni":"1.2.3.4","fp":"chrome"
-        }"#);
+        }"#,
+        );
         let (name, ob) = parse(&link).unwrap();
         assert_eq!(name, "my-vmess");
         assert_eq!(ob["type"], "vmess");
@@ -195,11 +202,13 @@ mod tests {
 
     #[test]
     fn test_vmess_ws() {
-        let link = make_link(r#"{
+        let link = make_link(
+            r#"{
             "ps":"ws-node","add":"example.com","port":8080,
             "id":"uuid","aid":0,"net":"ws","path":"/ws","host":"example.com",
             "tls":"","sni":"","fp":""
-        }"#);
+        }"#,
+        );
         let (name, ob) = parse(&link).unwrap();
         assert_eq!(name, "ws-node");
         assert_eq!(ob["transport"]["type"], "ws");

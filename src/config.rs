@@ -1,7 +1,7 @@
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use serde::{Deserialize, Serialize};
-use anyhow::{Context, Result};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProxyConfig {
@@ -178,7 +178,11 @@ impl AppRule {
         if value.is_empty() || value.contains(char::is_whitespace) {
             return None;
         }
-        Some(AppRule { kind, value, action })
+        Some(AppRule {
+            kind,
+            value,
+            action,
+        })
     }
 }
 
@@ -189,7 +193,9 @@ fn looks_like_domain(text: &str) -> bool {
     !tld.is_empty()
         && tld.chars().all(|c| c.is_ascii_alphabetic())
         && !matches!(tld, "exe" | "bin" | "sh" | "py" | "AppImage" | "appimage")
-        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
 }
 
 /// Contents of rules.json.
@@ -221,17 +227,24 @@ mod lowercase_action {
     use super::RuleAction;
     use serde::{Deserialize, Deserializer, Serializer};
 
-    pub fn serialize<S: Serializer>(action: &RuleAction, s: S) -> std::result::Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(
+        action: &RuleAction,
+        s: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
         s.serialize_str(action.as_str())
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<RuleAction, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> std::result::Result<RuleAction, D::Error> {
         let raw = String::deserialize(d)?;
         match raw.to_ascii_lowercase().as_str() {
             "proxy" => Ok(RuleAction::Proxy),
             "direct" => Ok(RuleAction::Direct),
             "block" => Ok(RuleAction::Block),
-            _ => Err(serde::de::Error::custom(format!("unknown rule action {raw:?}"))),
+            _ => Err(serde::de::Error::custom(format!(
+                "unknown rule action {raw:?}"
+            ))),
         }
     }
 }
@@ -273,7 +286,6 @@ impl Default for Settings {
     }
 }
 
-
 pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
     if let Some(parent) = path.parent() {
         if !parent.exists() {
@@ -287,10 +299,8 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
         }
     }
     let tmp = path.with_extension("tmp");
-    write_private(&tmp, data)
-        .with_context(|| format!("failed to write tmp file {:?}", tmp))?;
-    fs::rename(&tmp, path)
-        .with_context(|| format!("failed to rename {:?} to {:?}", tmp, path))?;
+    write_private(&tmp, data).with_context(|| format!("failed to write tmp file {:?}", tmp))?;
+    fs::rename(&tmp, path).with_context(|| format!("failed to rename {:?} to {:?}", tmp, path))?;
     Ok(())
 }
 
@@ -374,10 +384,9 @@ impl Store {
         if !path.exists() {
             return Ok(Vec::new());
         }
-        let data = fs::read(&path)
-            .with_context(|| format!("failed to read {:?}", path))?;
-        let list: Vec<ProxyConfig> = serde_json::from_slice(&data)
-            .with_context(|| format!("failed to parse {:?}", path))?;
+        let data = fs::read(&path).with_context(|| format!("failed to read {:?}", path))?;
+        let list: Vec<ProxyConfig> =
+            serde_json::from_slice(&data).with_context(|| format!("failed to parse {:?}", path))?;
         Ok(list)
     }
 
@@ -391,10 +400,9 @@ impl Store {
         if !path.exists() {
             return Ok(Settings::default());
         }
-        let data = fs::read(&path)
-            .with_context(|| format!("failed to read {:?}", path))?;
-        let s: Settings = serde_json::from_slice(&data)
-            .with_context(|| format!("failed to parse {:?}", path))?;
+        let data = fs::read(&path).with_context(|| format!("failed to read {:?}", path))?;
+        let s: Settings =
+            serde_json::from_slice(&data).with_context(|| format!("failed to parse {:?}", path))?;
         Ok(s)
     }
 

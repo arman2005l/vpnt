@@ -63,8 +63,8 @@ fn parse_sip002(raw: &str) -> Result<(String, Value)> {
         bail!("ss SIP002: missing userinfo");
     }
 
-    let (method, password) = decode_userinfo(&userinfo)
-        .context("ss SIP002: cannot decode userinfo")?;
+    let (method, password) =
+        decode_userinfo(&userinfo).context("ss SIP002: cannot decode userinfo")?;
 
     let name = url
         .fragment()
@@ -88,10 +88,9 @@ fn parse_legacy(raw: &str) -> Result<(String, Value)> {
         None => (after_scheme, ""),
     };
 
-    let decoded = decode_b64_padded(b64_part)
-        .context("ss legacy: base64 decode failed")?;
-    let decoded_str = std::str::from_utf8(&decoded)
-        .context("ss legacy: decoded bytes not UTF-8")?;
+    let decoded = decode_b64_padded(b64_part).context("ss legacy: base64 decode failed")?;
+    let decoded_str =
+        std::str::from_utf8(&decoded).context("ss legacy: decoded bytes not UTF-8")?;
 
     // decoded_str = "method:password@host:port"
     let at = decoded_str

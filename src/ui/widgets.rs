@@ -4,15 +4,15 @@
 //! they take a `Frame`, an `Area`, and read-only `AppState`, then render.
 
 use ratatui::{
-    Frame,
     layout::{Alignment, Constraint, Direction, Layout, Margin, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span, Text},
     widgets::{
-        Block, BorderType, Borders, Cell, Clear, List, ListItem, ListState,
-        Padding, Paragraph, Row, Scrollbar, ScrollbarOrientation, ScrollbarState, TableState,
-        Sparkline, Table, Tabs, Wrap,
+        Block, BorderType, Borders, Cell, Clear, List, ListItem, ListState, Padding, Paragraph,
+        Row, Scrollbar, ScrollbarOrientation, ScrollbarState, Sparkline, Table, TableState, Tabs,
+        Wrap,
     },
+    Frame,
 };
 
 use crate::core::Status;
@@ -26,16 +26,16 @@ use crate::ui::dashboard::{format_bytes, format_uptime, Probe};
 mod palette {
     use ratatui::style::Color;
 
-    pub const SURFACE:       Color = Color::Rgb(18,  22,  28);   // ~2% L
-    pub const RAISED:        Color = Color::Rgb(26,  31,  40);   // ~5% L
-    pub const BORDER:        Color = Color::Rgb(48,  56,  68);
-    pub const MUTED:         Color = Color::Rgb(100, 112, 130);
-    pub const BODY:          Color = Color::Rgb(210, 218, 228);  // ~86% L
-    pub const ACCENT:        Color = Color::Rgb(56,  189, 166);  // teal
-    pub const ACCENT_DIM:    Color = Color::Rgb(38,  130, 115);
-    pub const SUCCESS:       Color = Color::Rgb(72,  199, 116);
-    pub const WARNING:       Color = Color::Rgb(230, 180,  60);
-    pub const DANGER:        Color = Color::Rgb(220,  80,  80);
+    pub const SURFACE: Color = Color::Rgb(18, 22, 28); // ~2% L
+    pub const RAISED: Color = Color::Rgb(26, 31, 40); // ~5% L
+    pub const BORDER: Color = Color::Rgb(48, 56, 68);
+    pub const MUTED: Color = Color::Rgb(100, 112, 130);
+    pub const BODY: Color = Color::Rgb(210, 218, 228); // ~86% L
+    pub const ACCENT: Color = Color::Rgb(56, 189, 166); // teal
+    pub const ACCENT_DIM: Color = Color::Rgb(38, 130, 115);
+    pub const SUCCESS: Color = Color::Rgb(72, 199, 116);
+    pub const WARNING: Color = Color::Rgb(230, 180, 60);
+    pub const DANGER: Color = Color::Rgb(220, 80, 80);
 }
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
@@ -58,8 +58,8 @@ fn accent_block(title: &str) -> Block<'_> {
 fn status_color(s: &Status) -> Color {
     match s {
         Status::Running(_) => palette::SUCCESS,
-        Status::Stopped    => palette::MUTED,
-        Status::Failed(_)  => palette::DANGER,
+        Status::Stopped => palette::MUTED,
+        Status::Failed(_) => palette::DANGER,
     }
 }
 
@@ -109,7 +109,8 @@ pub fn status_panel(frame: &mut Frame, area: Rect, state: &AppState) {
     let dash = &state.dashboard;
     let connected = matches!(state.proc_status, Status::Running(_)) && dash.connected_at.is_some();
 
-    let label = |s: &'static str| Span::styled(format!("{s:<10}"), Style::default().fg(palette::MUTED));
+    let label =
+        |s: &'static str| Span::styled(format!("{s:<10}"), Style::default().fg(palette::MUTED));
     let value = |s: String| Span::styled(s, Style::default().fg(palette::BODY));
 
     let sc = status_color(&state.proc_status);
@@ -124,10 +125,15 @@ pub fn status_panel(frame: &mut Frame, area: Rect, state: &AppState) {
     };
     // Status may be a long error: give it as many rows as it wraps to.
     let width = (inner.width as usize).max(1);
-    let status_rows = (10 + status_text.chars().count()).div_ceil(width).clamp(1, 8);
+    let status_rows = (10 + status_text.chars().count())
+        .div_ceil(width)
+        .clamp(1, 8);
     let [info_area, body_area] = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(status_rows as u16 + 3), Constraint::Min(0)])
+        .constraints([
+            Constraint::Length(status_rows as u16 + 3),
+            Constraint::Min(0),
+        ])
         .areas(inner);
     let config_name = state
         .active_proxy()
@@ -142,7 +148,10 @@ pub fn status_panel(frame: &mut Frame, area: Rect, state: &AppState) {
     let info = vec![
         Line::from(vec![
             label("Status"),
-            Span::styled(status_text, Style::default().fg(sc).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                status_text,
+                Style::default().fg(sc).add_modifier(Modifier::BOLD),
+            ),
         ]),
         Line::from(vec![label("Config"), value(config_name)]),
         Line::from(vec![label("Uptime"), value(uptime)]),
@@ -222,12 +231,17 @@ pub fn status_panel(frame: &mut Frame, area: Rect, state: &AppState) {
         Line::from(vec![label("Latency"), value(latency)]),
         Line::from(vec![label("Conns"), value(conns.count.to_string())]),
         Line::from(""),
-        Line::from(Span::styled("r refresh exit IP / latency", Style::default().fg(palette::MUTED))),
+        Line::from(Span::styled(
+            "r refresh exit IP / latency",
+            Style::default().fg(palette::MUTED),
+        )),
     ];
     frame.render_widget(
-        Paragraph::new(stats)
-            .wrap(Wrap { trim: true })
-            .block(Block::default().borders(Borders::TOP).border_style(Style::default().fg(palette::BORDER))),
+        Paragraph::new(stats).wrap(Wrap { trim: true }).block(
+            Block::default()
+                .borders(Borders::TOP)
+                .border_style(Style::default().fg(palette::BORDER)),
+        ),
         stats_left,
     );
 
@@ -244,10 +258,17 @@ pub fn status_panel(frame: &mut Frame, area: Rect, state: &AppState) {
         .collect();
     let table = Table::new(rows, [Constraint::Min(10), Constraint::Length(6)])
         .header(
-            Row::new(vec!["Top apps", "Conns"])
-                .style(Style::default().fg(palette::MUTED).add_modifier(Modifier::BOLD)),
+            Row::new(vec!["Top apps", "Conns"]).style(
+                Style::default()
+                    .fg(palette::MUTED)
+                    .add_modifier(Modifier::BOLD),
+            ),
         )
-        .block(Block::default().borders(Borders::TOP).border_style(Style::default().fg(palette::BORDER)))
+        .block(
+            Block::default()
+                .borders(Borders::TOP)
+                .border_style(Style::default().fg(palette::BORDER)),
+        )
         .column_spacing(1);
     frame.render_widget(table, stats_right);
 }
@@ -257,7 +278,10 @@ fn render_spark(frame: &mut Frame, area: Rect, title: &str, data: &[u64], color:
     let spark = Sparkline::default()
         .block(
             Block::default()
-                .title(Span::styled(format!(" {title} "), Style::default().fg(color)))
+                .title(Span::styled(
+                    format!(" {title} "),
+                    Style::default().fg(color),
+                ))
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
                 .border_style(Style::default().fg(palette::BORDER)),
@@ -298,10 +322,16 @@ pub fn proxy_list(frame: &mut Frame, area: Rect, state: &AppState) {
         return;
     }
 
-    let active_id = state.active_proxy().map(|p| p.id.clone()).unwrap_or_default();
+    let active_id = state
+        .active_proxy()
+        .map(|p| p.id.clone())
+        .unwrap_or_default();
 
-    let header = Row::new(vec!["", "Name", "Protocol", "Host:Port", "TCP"])
-        .style(Style::default().fg(palette::MUTED).add_modifier(Modifier::BOLD));
+    let header = Row::new(vec!["", "Name", "Protocol", "Host:Port", "TCP"]).style(
+        Style::default()
+            .fg(palette::MUTED)
+            .add_modifier(Modifier::BOLD),
+    );
 
     let rows: Vec<Row> = state
         .store
@@ -310,7 +340,11 @@ pub fn proxy_list(frame: &mut Frame, area: Rect, state: &AppState) {
         .map(|p| {
             let is_active = !active_id.is_empty() && p.id == active_id;
             let bullet = if is_active { "●" } else { "○" };
-            let bullet_color = if is_active { palette::ACCENT } else { palette::BORDER };
+            let bullet_color = if is_active {
+                palette::ACCENT
+            } else {
+                palette::BORDER
+            };
             let ping = p
                 .last_tcp_ms
                 .map(|ms| format!("{ms} ms"))
@@ -388,7 +422,10 @@ fn config_prompt(frame: &mut Frame, area: Rect, state: &AppState) {
                 .get(state.proxy_cursor)
                 .map(|p| p.name.clone())
                 .unwrap_or_default();
-            (" Confirm delete ", format!("Delete \"{name}\"? y = yes, any other key = no"))
+            (
+                " Confirm delete ",
+                format!("Delete \"{name}\"? y = yes, any other key = no"),
+            )
         }
     };
 
@@ -415,17 +452,16 @@ fn config_prompt(frame: &mut Frame, area: Rect, state: &AppState) {
 }
 
 fn proxy_protocol_label(p: &crate::config::ProxyConfig) -> &'static str {
-    use crate::config::ProxyConfig;
     // Discriminate on the tag stored in the config.
     match p.protocol.as_str() {
-        "vless"  => "VLESS",
-        "vmess"  => "VMess",
+        "vless" => "VLESS",
+        "vmess" => "VMess",
         "trojan" => "Trojan",
-        "ss"     => "Shadowsocks",
+        "ss" => "Shadowsocks",
         "shadowsocks" => "Shadowsocks",
         "hysteria2" => "Hysteria2",
-        "tuic"   => "TUIC",
-        _        => "Unknown",
+        "tuic" => "TUIC",
+        _ => "Unknown",
     }
 }
 
@@ -463,7 +499,9 @@ pub fn apps_panel(frame: &mut Frame, area: Rect, state: &AppState) {
         Span::styled("Default: ", Style::default().fg(palette::MUTED)),
         Span::styled(
             state.rules.default_mode.as_str(),
-            Style::default().fg(palette::ACCENT).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(palette::ACCENT)
+                .add_modifier(Modifier::BOLD),
         ),
     ];
     if state.rules_pending {
@@ -487,7 +525,10 @@ pub fn apps_panel(frame: &mut Frame, area: Rect, state: &AppState) {
 
     // Rules table.
     let rules_block = Block::default()
-        .title(Span::styled(" Rules (in order) ", Style::default().fg(palette::MUTED)))
+        .title(Span::styled(
+            " Rules (in order) ",
+            Style::default().fg(palette::MUTED),
+        ))
         .borders(Borders::RIGHT)
         .border_style(Style::default().fg(palette::BORDER));
     if n_rules == 0 {
@@ -498,8 +539,11 @@ pub fn apps_panel(frame: &mut Frame, area: Rect, state: &AppState) {
             rules_area,
         );
     } else {
-        let header = Row::new(vec!["Kind", "Value", "Action"])
-            .style(Style::default().fg(palette::MUTED).add_modifier(Modifier::BOLD));
+        let header = Row::new(vec!["Kind", "Value", "Action"]).style(
+            Style::default()
+                .fg(palette::MUTED)
+                .add_modifier(Modifier::BOLD),
+        );
         let rows: Vec<Row> = state
             .rules
             .rules
@@ -508,7 +552,8 @@ pub fn apps_panel(frame: &mut Frame, area: Rect, state: &AppState) {
                 Row::new(vec![
                     Cell::from(r.kind.as_str()).style(Style::default().fg(palette::MUTED)),
                     Cell::from(r.value.clone()).style(Style::default().fg(palette::BODY)),
-                    Cell::from(r.action.as_str()).style(Style::default().fg(action_color(&r.action))),
+                    Cell::from(r.action.as_str())
+                        .style(Style::default().fg(action_color(&r.action))),
                 ])
             })
             .collect();
@@ -518,7 +563,11 @@ pub fn apps_panel(frame: &mut Frame, area: Rect, state: &AppState) {
         }
         let table = Table::new(
             rows,
-            [Constraint::Length(14), Constraint::Min(10), Constraint::Length(7)],
+            [
+                Constraint::Length(14),
+                Constraint::Min(10),
+                Constraint::Length(7),
+            ],
         )
         .header(header)
         .block(rules_block)
@@ -529,7 +578,10 @@ pub fn apps_panel(frame: &mut Frame, area: Rect, state: &AppState) {
 
     // Recently seen apps.
     let seen_block = Block::default()
-        .title(Span::styled(" Recently seen apps ", Style::default().fg(palette::MUTED)))
+        .title(Span::styled(
+            " Recently seen apps ",
+            Style::default().fg(palette::MUTED),
+        ))
         .padding(Padding::horizontal(1));
     if state.seen_apps.is_empty() {
         let hint = if matches!(state.proc_status, Status::Running(_)) {
@@ -549,7 +601,10 @@ pub fn apps_panel(frame: &mut Frame, area: Rect, state: &AppState) {
             .iter()
             .map(|app| {
                 let tag = match state.app_rule_action(app) {
-                    Some(a) => Span::styled(format!("  [{}]", a.as_str()), Style::default().fg(action_color(&a))),
+                    Some(a) => Span::styled(
+                        format!("  [{}]", a.as_str()),
+                        Style::default().fg(action_color(&a)),
+                    ),
                     None => Span::raw(""),
                 };
                 ListItem::new(Line::from(vec![
@@ -562,7 +617,9 @@ pub fn apps_panel(frame: &mut Frame, area: Rect, state: &AppState) {
         if state.apps_cursor >= n_rules {
             list_state.select(Some(state.apps_cursor - n_rules));
         }
-        let list = List::new(items).block(seen_block).highlight_style(highlight);
+        let list = List::new(items)
+            .block(seen_block)
+            .highlight_style(highlight);
         frame.render_stateful_widget(list, seen_area, &mut list_state);
     }
 
@@ -640,8 +697,7 @@ pub fn settings_panel(frame: &mut Frame, area: Rect, state: &AppState) {
         ]),
         Row::new(vec![
             Cell::from("Routing mode").style(Style::default().fg(palette::MUTED)),
-            Cell::from(format!("{:?}", s.default_mode))
-                .style(Style::default().fg(palette::BODY)),
+            Cell::from(format!("{:?}", s.default_mode)).style(Style::default().fg(palette::BODY)),
         ]),
     ];
 
@@ -738,7 +794,10 @@ pub fn wrap_chars(line: &str, width: usize) -> Vec<String> {
 
 pub fn status_bar(frame: &mut Frame, area: Rect, state: &AppState) {
     let text = if let Some(notice) = &state.notice {
-        Line::from(Span::styled(notice.as_str(), Style::default().fg(palette::WARNING)))
+        Line::from(Span::styled(
+            notice.as_str(),
+            Style::default().fg(palette::WARNING),
+        ))
     } else {
         let running = matches!(state.proc_status, Status::Running(_));
         Line::from(vec![
@@ -844,7 +903,13 @@ pub fn help_overlay(frame: &mut Frame, area: Rect) {
     .style(Style::default().bg(palette::RAISED))
     .column_spacing(2);
 
-    frame.render_widget(table, inner.inner(Margin { horizontal: 1, vertical: 0 }));
+    frame.render_widget(
+        table,
+        inner.inner(Margin {
+            horizontal: 1,
+            vertical: 0,
+        }),
+    );
 }
 
 // ── Layout helpers ────────────────────────────────────────────────────────────

@@ -53,15 +53,15 @@ pub fn write_config_to(
     rules: &RulesConfig,
 ) -> Result<()> {
     let config = build_with_rules(proxy, settings, rules)?;
-    let bytes = serde_json::to_vec_pretty(&config)
-        .context("failed to serialize sing-box config")?;
-    crate::config::atomic_write(dest, &bytes)
-        .context("failed to write sing-box config")?;
+    let bytes =
+        serde_json::to_vec_pretty(&config).context("failed to serialize sing-box config")?;
+    crate::config::atomic_write(dest, &bytes).context("failed to write sing-box config")?;
     Ok(())
 }
 
 /// Build and return the sing-box config as a JSON value without writing it,
 /// using default rules (no user rules, `all_via_vpn`).
+#[cfg(test)]
 pub fn build(proxy: &ProxyConfig, settings: &Settings) -> Result<Value> {
     build_with_rules(proxy, settings, &RulesConfig::default())
 }
@@ -322,13 +322,23 @@ fn pin_server_ip(outbound: &mut Value) {
     outbound["server"] = json!(ip.to_string());
 
     if let Some(tls) = outbound.get_mut("tls").and_then(|t| t.as_object_mut()) {
-        let enabled = tls.get("enabled").and_then(|e| e.as_bool()).unwrap_or(false);
+        let enabled = tls
+            .get("enabled")
+            .and_then(|e| e.as_bool())
+            .unwrap_or(false);
         if enabled && !tls.contains_key("server_name") {
             tls.insert("server_name".to_string(), json!(host));
         }
     }
-    if let Some(tr) = outbound.get_mut("transport").and_then(|t| t.as_object_mut()) {
-        let kind = tr.get("type").and_then(|k| k.as_str()).unwrap_or("").to_string();
+    if let Some(tr) = outbound
+        .get_mut("transport")
+        .and_then(|t| t.as_object_mut())
+    {
+        let kind = tr
+            .get("type")
+            .and_then(|k| k.as_str())
+            .unwrap_or("")
+            .to_string();
         if kind == "ws" {
             let headers = tr.entry("headers").or_insert_with(|| json!({}));
             if let Some(h) = headers.as_object_mut() {
@@ -415,7 +425,10 @@ mod tests {
         }
         let tun = &inbounds[2];
         assert_eq!(tun["type"], "tun");
-        assert_eq!(tun["address"], json!(["172.19.0.1/30", "fdfe:dcba:9876::1/126"]));
+        assert_eq!(
+            tun["address"],
+            json!(["172.19.0.1/30", "fdfe:dcba:9876::1/126"])
+        );
         assert_eq!(tun["auto_route"], true);
         assert_eq!(tun["auto_redirect"], true);
         assert_eq!(tun["strict_route"], true);
@@ -427,8 +440,14 @@ mod tests {
     fn dns_hijack_precedes_private_ip_bypass() {
         let cfg = build(&make_proxy(), &make_settings()).unwrap();
         let rules = cfg["route"]["rules"].as_array().unwrap();
-        let dns = rules.iter().position(|r| r["action"] == "hijack-dns").unwrap();
-        let private = rules.iter().position(|r| r["ip_is_private"] == true).unwrap();
+        let dns = rules
+            .iter()
+            .position(|r| r["action"] == "hijack-dns")
+            .unwrap();
+        let private = rules
+            .iter()
+            .position(|r| r["ip_is_private"] == true)
+            .unwrap();
         assert!(dns < private);
     }
 
@@ -525,8 +544,14 @@ mod tests {
         for rules in all_rule_configs() {
             let cfg = build_with_rules(&proxy, &Settings::default(), &rules).unwrap();
             let text = cfg.to_string();
-            assert!(!text.contains("rule_set"), "config references a rule-set: {text}");
-            assert!(!text.contains("\"remote\""), "config has a remote entry: {text}");
+            assert!(
+                !text.contains("rule_set"),
+                "config references a rule-set: {text}"
+            );
+            assert!(
+                !text.contains("\"remote\""),
+                "config has a remote entry: {text}"
+            );
             let mut strings = Vec::new();
             strings_with_paths(&cfg, String::new(), &mut strings);
             for (path, s) in strings {
@@ -548,7 +573,10 @@ mod tests {
         let cfg = build(&proxy, &Settings::default()).unwrap();
         for server in cfg["dns"]["servers"].as_array().unwrap() {
             let addr = server["server"].as_str().unwrap();
-            assert!(addr.parse::<std::net::IpAddr>().is_ok(), "DNS server not an IP: {addr}");
+            assert!(
+                addr.parse::<std::net::IpAddr>().is_ok(),
+                "DNS server not an IP: {addr}"
+            );
         }
         let local = cfg["dns"]["servers"]
             .as_array()
@@ -556,7 +584,10 @@ mod tests {
             .iter()
             .find(|s| s["tag"] == DNS_LOCAL)
             .unwrap();
-        assert!(local.get("detour").is_none(), "local resolver must not use the proxy");
+        assert!(
+            local.get("detour").is_none(),
+            "local resolver must not use the proxy"
+        );
         assert_eq!(cfg["route"]["default_domain_resolver"], DNS_LOCAL);
     }
 
@@ -564,7 +595,9 @@ mod tests {
     fn local_names_and_private_ips_go_direct() {
         let cfg = build(&golden_proxy(), &Settings::default()).unwrap();
         let rules = cfg["route"]["rules"].as_array().unwrap();
-        assert!(rules.iter().any(|r| r["ip_is_private"] == true && r["outbound"] == "direct"));
+        assert!(rules
+            .iter()
+            .any(|r| r["ip_is_private"] == true && r["outbound"] == "direct"));
         let names = rules
             .iter()
             .find(|r| r["domain_suffix"].is_array() && r["outbound"] == "direct")
@@ -625,8 +658,14 @@ mod tests {
                     String::from_utf8_lossy(&out.stderr),
                     String::from_utf8_lossy(&out.stdout)
                 );
-                assert!(out.status.success(), "sample{p}-{i}: sing-box check failed: {text}");
-                assert!(!text.contains("WARN"), "sample{p}-{i}: sing-box check warned: {text}");
+                assert!(
+                    out.status.success(),
+                    "sample{p}-{i}: sing-box check failed: {text}"
+                );
+                assert!(
+                    !text.contains("WARN"),
+                    "sample{p}-{i}: sing-box check warned: {text}"
+                );
             }
         }
     }
@@ -650,7 +689,11 @@ mod tests {
     }
 
     fn rule(kind: AppRuleKind, value: &str, action: RuleAction) -> AppRule {
-        AppRule { kind, value: value.into(), action }
+        AppRule {
+            kind,
+            value: value.into(),
+            action,
+        }
     }
 
     fn check_golden(name: &str, rules: &RulesConfig) {
@@ -671,7 +714,10 @@ mod tests {
         }
         let expected = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("missing golden {}: {e}", path.display()));
-        assert_eq!(actual, expected, "golden mismatch for {name}; rerun with VPNT_UPDATE_GOLDEN=1");
+        assert_eq!(
+            actual, expected,
+            "golden mismatch for {name}; rerun with VPNT_UPDATE_GOLDEN=1"
+        );
     }
 
     #[test]
@@ -686,7 +732,11 @@ mod tests {
             rules: vec![
                 rule(AppRuleKind::ProcessName, "steam", RuleAction::Direct),
                 rule(AppRuleKind::DomainSuffix, "ir", RuleAction::Direct),
-                rule(AppRuleKind::DomainSuffix, "doubleclick.net", RuleAction::Block),
+                rule(
+                    AppRuleKind::DomainSuffix,
+                    "doubleclick.net",
+                    RuleAction::Block,
+                ),
             ],
         };
         check_golden("all_via_vpn_exceptions", &rules);
@@ -697,7 +747,11 @@ mod tests {
         let rules = RulesConfig {
             default_mode: RoutingMode::OnlyListedViaVpn,
             rules: vec![
-                rule(AppRuleKind::ProcessName, "telegram-desktop", RuleAction::Proxy),
+                rule(
+                    AppRuleKind::ProcessName,
+                    "telegram-desktop",
+                    RuleAction::Proxy,
+                ),
                 rule(AppRuleKind::ProcessName, "firefox", RuleAction::Proxy),
                 rule(AppRuleKind::DomainSuffix, "youtube.com", RuleAction::Proxy),
                 rule(AppRuleKind::ProcessName, "torrent", RuleAction::Block),

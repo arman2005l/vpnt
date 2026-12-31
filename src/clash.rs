@@ -169,7 +169,9 @@ pub struct ClashApi {
 impl std::fmt::Debug for ClashApi {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         // Never print the secret.
-        f.debug_struct("ClashApi").field("base_url", &self.base_url).finish()
+        f.debug_struct("ClashApi")
+            .field("base_url", &self.base_url)
+            .finish()
     }
 }
 
@@ -206,6 +208,7 @@ impl ClashApi {
     }
 
     /// Read `experimental.clash_api` from a config file on disk.
+    #[allow(dead_code)]
     pub fn from_config_file(path: &Path) -> Result<Self> {
         let text = std::fs::read_to_string(path)
             .with_context(|| format!("failed to read {}", path.display()))?;
@@ -292,7 +295,13 @@ mod tests {
             .map(|l| parse_traffic_line(l).unwrap())
             .collect();
         assert_eq!(samples.len(), 3);
-        assert_eq!(samples[1], Traffic { up: 1024, down: 20480 });
+        assert_eq!(
+            samples[1],
+            Traffic {
+                up: 1024,
+                down: 20480
+            }
+        );
     }
 
     #[test]
@@ -309,7 +318,13 @@ mod tests {
             all.extend(lb.push(chunk));
         }
         assert_eq!(all.len(), 3);
-        assert_eq!(parse_traffic_line(&all[2]).unwrap(), Traffic { up: 512, down: 4096 });
+        assert_eq!(
+            parse_traffic_line(&all[2]).unwrap(),
+            Traffic {
+                up: 512,
+                down: 4096
+            }
+        );
     }
 
     #[test]
@@ -325,8 +340,8 @@ mod tests {
 
     #[test]
     fn connections_null_list() {
-        let s = parse_connections(r#"{"downloadTotal":0,"uploadTotal":0,"connections":null}"#)
-            .unwrap();
+        let s =
+            parse_connections(r#"{"downloadTotal":0,"uploadTotal":0,"connections":null}"#).unwrap();
         assert_eq!(s.count, 0);
         assert!(s.per_process.is_empty());
     }

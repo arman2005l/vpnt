@@ -7,7 +7,6 @@
 //!   └── widgets.rs  – reusable ratatui widget helpers
 
 pub mod app;
-pub use app::App;
 pub mod dashboard;
 pub mod widgets;
 
@@ -17,13 +16,13 @@ use std::time::Duration;
 use anyhow::Result;
 use crossterm::{
     event::{
-        self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste,
-        EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers,
+        self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+        Event, KeyCode, KeyEventKind, KeyModifiers,
     },
     execute,
-    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
+    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use ratatui::{Terminal, backend::CrosstermBackend};
+use ratatui::{backend::CrosstermBackend, Terminal};
 use tracing::error;
 
 use crate::core::Supervisor;
@@ -51,7 +50,12 @@ pub async fn run(supervisor: Supervisor, data_dir: std::path::PathBuf) -> Result
 fn setup_terminal() -> Result<Terminal<CrosstermBackend<io::Stdout>>> {
     enable_raw_mode()?;
     let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen, EnableMouseCapture, EnableBracketedPaste)?;
+    execute!(
+        stdout,
+        EnterAlternateScreen,
+        EnableMouseCapture,
+        EnableBracketedPaste
+    )?;
     let backend = CrosstermBackend::new(stdout);
     Ok(Terminal::new(backend)?)
 }
@@ -195,12 +199,12 @@ fn map_key(key: event::KeyEvent, state: &AppState) -> Option<Action> {
         KeyCode::Char('q') | KeyCode::Char('Q') => Some(Action::Quit),
         KeyCode::Char('s') | KeyCode::Char('S') => Some(Action::ToggleProxy),
         KeyCode::Char('r') | KeyCode::Char('R') => Some(Action::Restart),
-        KeyCode::Up | KeyCode::Char('k')        => Some(Action::SelectPrev),
-        KeyCode::Down | KeyCode::Char('j')      => Some(Action::SelectNext),
-        KeyCode::Enter                           => Some(Action::Confirm),
-        KeyCode::Tab                             => Some(Action::NextTab),
-        KeyCode::BackTab                         => Some(Action::PrevTab),
-        KeyCode::Char('?') | KeyCode::F(1)      => Some(Action::ToggleHelp),
-        _                                        => None,
+        KeyCode::Up | KeyCode::Char('k') => Some(Action::SelectPrev),
+        KeyCode::Down | KeyCode::Char('j') => Some(Action::SelectNext),
+        KeyCode::Enter => Some(Action::Confirm),
+        KeyCode::Tab => Some(Action::NextTab),
+        KeyCode::BackTab => Some(Action::PrevTab),
+        KeyCode::Char('?') | KeyCode::F(1) => Some(Action::ToggleHelp),
+        _ => None,
     }
 }
